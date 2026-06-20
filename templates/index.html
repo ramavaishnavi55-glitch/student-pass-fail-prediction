@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Pass/Fail Prediction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="app-shell">
+        <section class="summary-panel">
+            <div>
+                <p class="eyebrow">Logistic Regression Model</p>
+                <h1>Student Pass/Fail Prediction</h1>
+                <p class="intro">
+                    Enter student academic and background details to predict whether the student is likely to pass.
+                </p>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric">
+                    <span>Accuracy</span>
+                    <strong>{{ metrics.accuracy }}%</strong>
+                </div>
+                <div class="metric">
+                    <span>Pass Mark</span>
+                    <strong>{{ pass_mark }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Pass Records</span>
+                    <strong>{{ metrics.pass_count }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Fail Records</span>
+                    <strong>{{ metrics.fail_count }}</strong>
+                </div>
+            </div>
+
+            {% if prediction %}
+            <div class="result result-{{ prediction|lower }}">
+                <span>Prediction</span>
+                <strong>{{ prediction }}</strong>
+                <p>Model confidence: {{ probability }}%</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="form-panel">
+            <form method="POST">
+                <div class="form-header">
+                    <h2>Student Details</h2>
+                    <button type="submit">Predict Result</button>
+                </div>
+
+                <div class="field-grid">
+                    {% for col in feature_columns %}
+                        <label class="field">
+                            <span>{{ col.replace("_", " ") }}</span>
+
+                            {% if col in numeric_columns %}
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    name="{{ col }}"
+                                    value="{{ form_values.get(col, numeric_defaults[col]) }}"
+                                    required
+                                >
+                            {% else %}
+                                <select name="{{ col }}" required>
+                                    {% for option in category_options[col] %}
+                                        <option
+                                            value="{{ option }}"
+                                            {% if form_values.get(col, option) == option %}selected{% endif %}
+                                        >
+                                            {{ option }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            {% endif %}
+                        </label>
+                    {% endfor %}
+                </div>
+            </form>
+        </section>
+
+        <section class="performance-panel">
+            <h2>Model Performance</h2>
+            <div class="performance-grid">
+                <div>
+                    <h3>Confusion Matrix</h3>
+                    <table>
+                        <tbody>
+                            {% for row in metrics.confusion_matrix %}
+                            <tr>
+                                {% for value in row %}
+                                <td>{{ value }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div>
+                    <h3>Class Scores</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Class</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for label in ["0", "1"] %}
+                            <tr>
+                                <td>{{ "Fail" if label == "0" else "Pass" }}</td>
+                                <td>{{ "%.2f"|format(metrics.classification_report[label].precision) }}</td>
+                                <td>{{ "%.2f"|format(metrics.classification_report[label].recall) }}</td>
+                                <td>{{ "%.2f"|format(metrics.classification_report[label]["f1-score"]) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
